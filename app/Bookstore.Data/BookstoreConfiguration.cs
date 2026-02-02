@@ -1,6 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Configuration;
+using Microsoft.Extensions.Configuration;
 
 namespace Bookstore.Data
 {
@@ -10,54 +10,69 @@ namespace Bookstore.Data
 
         private static BookstoreConfiguration Instance => Lazy.Value;
 
-        private readonly Dictionary<string, string> _appSettings = new Dictionary<string, string>();
-        private readonly Dictionary<string, string> _connectionStrings = new Dictionary<string, string>();
+        private readonly Dictionary<string, string?> _appSettings = new Dictionary<string, string?>();
+        private readonly Dictionary<string, string?> _connectionStrings = new Dictionary<string, string?>();
 
         private BookstoreConfiguration()
         {
-            foreach (string key in ConfigurationManager.AppSettings)
-            {
-                _appSettings[key] = ConfigurationManager.AppSettings[key];
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .AddEnvironmentVariables()
+                .Build();
 
-                if (Environment.GetEnvironmentVariable(key) != null)
-                {
-                    _appSettings[key] = Environment.GetEnvironmentVariable(key);
-                }
+            foreach (var setting in configuration.GetSection("AppSettings").GetChildren())
+            {
+                LoadSettingsRecursive(setting, "");
             }
 
-            foreach (ConnectionStringSettings connectionStringSettings in ConfigurationManager.ConnectionStrings)
+            foreach (var connectionString in configuration.GetSection("ConnectionStrings").GetChildren())
             {
-                _connectionStrings[connectionStringSettings.Name] = connectionStringSettings.ConnectionString;
-
+                _connectionStrings[connectionString.Key] = connectionString.Value;
             }
         }
 
-        public static void AddSetting(string key, string value)
+        private void LoadSettingsRecursive(IConfigurationSection section, string prefix)
+        {
+            var key = string.IsNullOrEmpty(prefix) ? section.Key : $"{prefix}/{section.Key}";
+
+            if (section.Value != null)
+            {
+                _appSettings[key] = section.Value;
+            }
+
+            foreach (var child in section.GetChildren())
+            {
+                LoadSettingsRecursive(child, key);
+            }
+        }
+
+        public static void AddSetting(string key, string? value)
         {
             Instance._appSettings[key] = value;
         }
 
-        public static string GetSetting(string key)
+        public static string? GetSetting(string key)
         {
-            return Instance._appSettings[key];
+            return Instance._appSettings.TryGetValue(key, out var value) ? value : null;
         }
 
-        public static T GetSetting<T>(string key)
+        public static T? GetSetting<T>(string key)
         {
-            var value = Instance._appSettings[key];
+            var value = Instance._appSettings.TryGetValue(key, out var v) ? v : null;
+            if (value == null) return default;
 
-            return (T)Convert.ChangeType(value, typeof(T));
+            return (T?)Convert.ChangeType(value, typeof(T));
         }
 
-        public static void AddConnectionString(string key, string value)
+        public static void AddConnectionString(string key, string? value)
         {
             Instance._connectionStrings[key] = value;
         }
 
-        public static string GetConnectionString(string key)
+        public static string? GetConnectionString(string key)
         {
-            return Instance._connectionStrings[key];
+            return Instance._connectionStrings.TryGetValue(key, out var value) ? value : null;
         }
-
     }
 }

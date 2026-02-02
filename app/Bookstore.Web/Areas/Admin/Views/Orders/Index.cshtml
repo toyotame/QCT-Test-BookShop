@@ -11,7 +11,13 @@
         <form class="row row-cols-lg-auto g-3 align-items-center" method="get">
             <div class="col-12">
                 <label class="visually-hidden" for="OrderStatusSelect">Reference data type</label>
-                @Html.EnumDropDownListFor(a => a.Filters.OrderStatusFilter, "All Order Statuses", new { @class = "form-select" })
+                <select asp-for="Filters.OrderStatusFilter" class="form-select">
+                    <option value="">All Order Statuses</option>
+                    @foreach (var status in Enum.GetValues<Bookstore.Domain.Orders.OrderStatus>())
+                    {
+                        <option value="@status">@status</option>
+                    }
+                </select>
             </div>
             <div class="col-12">
                 <label class="visually-hidden" for="OrderStatusSelect">Order date from</label>

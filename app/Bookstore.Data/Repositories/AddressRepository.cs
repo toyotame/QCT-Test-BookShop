@@ -1,8 +1,5 @@
-﻿using Bookstore.Domain.Addresses;
-using System.Collections.Generic;
-using System.Data.Entity;
-using System.Linq;
-using System.Threading.Tasks;
+using Bookstore.Domain.Addresses;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Data.Repositories
 {
@@ -24,7 +21,7 @@ namespace Bookstore.Data.Repositories
             address.IsActive = false;
         }
 
-        async Task<Address> IAddressRepository.GetAsync(string sub, int id)
+        async Task<Address?> IAddressRepository.GetAsync(string sub, int id)
         {
             return await dbContext.Address.SingleOrDefaultAsync(x => x.Customer.Sub == sub && x.Id == id && x.IsActive == true);
         }
@@ -36,7 +33,7 @@ namespace Bookstore.Data.Repositories
 
         async Task IAddressRepository.AddAsync(Address address)
         {
-            await Task.Run(() => dbContext.Address.Add(address));
+            await dbContext.Address.AddAsync(address);
         }
 
         public async Task SaveChangesAsync()

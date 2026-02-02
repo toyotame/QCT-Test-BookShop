@@ -1,8 +1,7 @@
-﻿using System.Threading.Tasks;
 using Bookstore.Web.Areas.Admin.Models.Inventory;
 using Bookstore.Domain.Books;
 using Bookstore.Domain.ReferenceData;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Bookstore.Web.Areas.Admin.Controllers
 {
@@ -17,7 +16,7 @@ namespace Bookstore.Web.Areas.Admin.Controllers
             this.referenceDataService = referenceDataService;
         }
 
-        public async Task<ActionResult> Index(BookFilters filters, int pageIndex = 1, int pageSize = 10)
+        public async Task<IActionResult> Index(BookFilters filters, int pageIndex = 1, int pageSize = 10)
         {
             var books = await bookService.GetBooksAsync(filters, pageIndex, pageSize);
             var referenceDataItems = await referenceDataService.GetAllReferenceDataAsync();
@@ -25,14 +24,14 @@ namespace Bookstore.Web.Areas.Admin.Controllers
             return View(new InventoryIndexViewModel(books, referenceDataItems));
         }
 
-        public async Task<ActionResult> Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
             var book = await bookService.GetBookAsync(id);
 
             return View(new InventoryDetailsViewModel(book));
         }
 
-        public async Task<ActionResult> Create()
+        public async Task<IActionResult> Create()
         {
             var referenceDataItemDtos = await referenceDataService.GetAllReferenceDataAsync();
 
@@ -40,9 +39,18 @@ namespace Bookstore.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult> Create(InventoryCreateUpdateViewModel model)
+        public async Task<IActionResult> Create(InventoryCreateUpdateViewModel model)
         {
             if (!ModelState.IsValid) return await InvalidCreateUpdateView(model);
+
+            Stream? stream = null;
+            string? fileName = null;
+            
+            if (model.CoverImage != null)
+            {
+                stream = model.CoverImage.OpenReadStream();
+                fileName = model.CoverImage.FileName;
+            }
 
             var dto = new CreateBookDto(
                 model.Name, 
@@ -56,15 +64,15 @@ namespace Bookstore.Web.Areas.Admin.Controllers
                 model.Summary, 
                 model.Price, 
                 model.Quantity, 
-                model.CoverImage?.InputStream, 
-                model.CoverImage?.FileName);
+                stream, 
+                fileName);
 
             var result = await bookService.AddAsync(dto);
 
             return await ProcessBookResultAsync(model, result, $"{model.Name} has been added to inventory");
         }
 
-        public async Task<ActionResult> Update(int id)
+        public async Task<IActionResult> Update(int id)
         {
             var book = await bookService.GetBookAsync(id);
             var referenceDataDtos = await referenceDataService.GetAllReferenceDataAsync();
@@ -73,9 +81,18 @@ namespace Bookstore.Web.Areas.Admin.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult> Update(InventoryCreateUpdateViewModel model)
+        public async Task<IActionResult> Update(InventoryCreateUpdateViewModel model)
         {
             if (!ModelState.IsValid) return await InvalidCreateUpdateView(model);
+
+            Stream? stream = null;
+            string? fileName = null;
+            
+            if (model.CoverImage != null)
+            {
+                stream = model.CoverImage.OpenReadStream();
+                fileName = model.CoverImage.FileName;
+            }
 
             var dto = new UpdateBookDto(
                 model.Id,
@@ -90,15 +107,15 @@ namespace Bookstore.Web.Areas.Admin.Controllers
                 model.Summary,
                 model.Price,
                 model.Quantity,
-                model.CoverImage?.InputStream,
-                model.CoverImage?.FileName);
+                stream,
+                fileName);
 
             var result = await bookService.UpdateAsync(dto);
 
             return await ProcessBookResultAsync(model, result, $"{model.Name} has been updated");
         }
 
-        private async Task<ActionResult> ProcessBookResultAsync(InventoryCreateUpdateViewModel model, BookResult result, string successMessage)
+        private async Task<IActionResult> ProcessBookResultAsync(InventoryCreateUpdateViewModel model, BookResult result, string successMessage)
         {
             if (result.IsSuccess)
             {
@@ -114,7 +131,7 @@ namespace Bookstore.Web.Areas.Admin.Controllers
             }
         }
 
-        private async Task<ActionResult> InvalidCreateUpdateView(InventoryCreateUpdateViewModel model)
+        private async Task<IActionResult> InvalidCreateUpdateView(InventoryCreateUpdateViewModel model)
         {
             var referenceDataItemDtos = await referenceDataService.GetAllReferenceDataAsync();
 

@@ -1,8 +1,8 @@
-﻿using System.Threading.Tasks;
 using Bookstore.Web.Helpers;
 using Bookstore.Domain.Books;
 using Bookstore.Domain.Carts;
-using System.Web.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Bookstore.Web.Models.Search;
 
 namespace Bookstore.Web.Controllers
@@ -19,21 +19,21 @@ namespace Bookstore.Web.Controllers
             this.shoppingCartService = shoppingCartService;
         }
 
-        public async Task<ActionResult> Index(string searchString, string sortBy = "Name", int pageIndex = 1, int pageSize = 10)
+        public async Task<IActionResult> Index(string? searchString, string sortBy = "Name", int pageIndex = 1, int pageSize = 10)
         {
             var books = await inventoryService.GetBooksAsync(searchString, sortBy, pageIndex, pageSize);
 
             return View(new SearchIndexViewModel(books));
         }
 
-        public async Task<ActionResult> Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
             var book = await inventoryService.GetBookAsync(id);
 
             return View(new SearchDetailsViewModel(book));
         }
 
-        public async Task<ActionResult> AddItemToShoppingCart(int bookId)
+        public async Task<IActionResult> AddItemToShoppingCart(int bookId)
         {
             var dto = new AddToShoppingCartDto(HttpContext.GetShoppingCartCorrelationId(), bookId, 1);
 
