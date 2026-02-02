@@ -1,9 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data.Entity;
-using System.Linq;
-using System.Threading.Tasks;
 using Bookstore.Domain;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bookstore.Data
 {
@@ -42,11 +38,8 @@ namespace Bookstore.Data
 
         public bool HasNextPage => PageIndex < TotalPages;
 
-        //TODO Consider pulling this out into its own class, e.g. PaginationButtonGenerator
         public IEnumerable<int> GetPageList(int count)
         {
-            //https://jithilmt.medium.com/logic-of-building-a-pagination-ui-component-a-thought-process-f057ee2d487e
-
             var pagesCount = 1;
             var newPagesCount = 1;
             var start = PageIndex;
